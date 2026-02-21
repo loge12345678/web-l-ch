@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lịch Năm 2026 - Đánh dấu công việc</title>
+    <style>
+      :root {
+        --primary-color: #2980b9;
+        --bg-color: #f4f7f6;
+        --text-color: #333;
+        --sunday-color: #e74c3c;
+        --today-bg: #f39c12;
+        --marked-color: #27ae60; /* Màu xanh lá cho việc đã hoàn thành */
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        margin: 0;
+        padding: 20px;
+      }
+
+      h1 {
+        text-align: center;
+        color: var(--primary-color);
+        font-size: 2.5em;
+        margin-bottom: 10px;
+      }
+
+      p.subtitle {
+        text-align: center;
+        color: #7f8c8d;
+        margin-bottom: 30px;
+      }
+
+      .calendar-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 25px;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .month {
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+        transition: transform 0.3s ease;
+      }
+
+      .month:hover {
+        transform: translateY(-5px);
+      }
+
+      .month-header {
+        background: var(--primary-color);
+        color: #fff;
+        text-align: center;
+        padding: 15px 0;
+        font-size: 1.3em;
+        font-weight: bold;
+        text-transform: uppercase;
+      }
+
+      .days-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        padding: 15px;
+        gap: 5px;
+      }
+
+      .day-name {
+        text-align: center;
+        font-weight: bold;
+        color: #7f8c8d;
+        padding-bottom: 10px;
+        font-size: 0.9em;
+      }
+
+      .day {
+        background: #fff;
+        text-align: center;
+        padding: 10px 0;
+        border-radius: 5px;
+        font-size: 1em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 1;
+        border: 2px solid transparent; /* Giữ khung để khi có viền không bị giật layout */
+        box-sizing: border-box;
+        transition: all 0.2s ease;
+        user-select: none; /* Tránh bôi đen chữ khi click nhanh */
+      }
+
+      .day:not(.empty):hover {
+        background-color: #ecf0f1;
+        cursor: pointer;
+      }
+
+      .day.empty {
+        background: transparent;
+        cursor: default;
+      }
+
+      .day.sunday {
+        color: var(--sunday-color);
+        font-weight: bold;
+      }
+
+      .day.today {
+        background: var(--today-bg);
+        color: white;
+        font-weight: bold;
+        border-radius: 50%;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        border: 2px solid var(--today-bg);
+      }
+
+      /* Style cho ngày được đánh dấu (khoanh tròn) */
+      .day.marked {
+        border-color: var(--marked-color);
+        border-radius: 50%;
+        color: var(--marked-color);
+        font-weight: bold;
+        background-color: rgba(
+          39,
+          174,
+          96,
+          0.1
+        ); /* Thêm nền xanh lá nhạt cho đẹp */
+      }
+
+      /* Nếu vừa là hôm nay, vừa được đánh dấu */
+      .day.today.marked {
+        background: var(--marked-color);
+        border-color: var(--marked-color);
+        color: white;
+      }
+
+      /* Responsive cho điện thoại */
+      @media (max-width: 600px) {
+        .calendar-container {
+          grid-template-columns: 1fr;
+        }
+        h1 {
+          font-size: 2em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>📅 Lịch Năm 2026</h1>
+    <p class="subtitle">
+      Nhấn vào một ngày bất kỳ để khoanh tròn đánh dấu công việc đã hoàn thành
+    </p>
+    <div class="calendar-container" id="calendar"></div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const year = 2026;
+        const monthNames = [
+          "Tháng 1",
+          "Tháng 2",
+          "Tháng 3",
+          "Tháng 4",
+          "Tháng 5",
+          "Tháng 6",
+          "Tháng 7",
+          "Tháng 8",
+          "Tháng 9",
+          "Tháng 10",
+          "Tháng 11",
+          "Tháng 12",
+        ];
+        const dayNames = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+        const calendarContainer = document.getElementById("calendar");
+
+        // Lấy dữ liệu các ngày đã đánh dấu từ trình duyệt (nếu có)
+        let markedDays =
+          JSON.parse(localStorage.getItem("markedDays_2026")) || {};
+
+        const today = new Date();
+        const currentYear = today.getFullYear();
+        const currentMonth = today.getMonth();
+        const currentDate = today.getDate();
+
+        for (let month = 0; month < 12; month++) {
+          const monthDiv = document.createElement("div");
+          monthDiv.className = "month";
+
+          const monthHeader = document.createElement("div");
+          monthHeader.className = "month-header";
+          monthHeader.textContent = monthNames[month];
+          monthDiv.appendChild(monthHeader);
+
+          const daysGrid = document.createElement("div");
+          daysGrid.className = "days-grid";
+
+          dayNames.forEach((day) => {
+            const dayNameDiv = document.createElement("div");
+            dayNameDiv.className = "day-name";
+            dayNameDiv.textContent = day;
+            if (day === "CN") dayNameDiv.style.color = "#e74c3c";
+            daysGrid.appendChild(dayNameDiv);
+          });
+
+          const firstDay = new Date(year, month, 1).getDay();
+          const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+          for (let i = 0; i < firstDay; i++) {
+            const emptyDiv = document.createElement("div");
+            emptyDiv.className = "day empty";
+            daysGrid.appendChild(emptyDiv);
+          }
+
+          for (let day = 1; day <= daysInMonth; day++) {
+            const dayDiv = document.createElement("div");
+            dayDiv.className = "day";
+            dayDiv.textContent = day;
+
+            // Tạo một ID duy nhất cho mỗi ngày (VD: 2026-0-15)
+            const dateKey = `${year}-${month}-${day}`;
+
+            if (new Date(year, month, day).getDay() === 0) {
+              dayDiv.classList.add("sunday");
+            }
+
+            if (
+              currentYear === year &&
+              currentMonth === month &&
+              currentDate === day
+            ) {
+              dayDiv.classList.add("today");
+            }
+
+            // Kiểm tra xem ngày này đã được lưu là "đã đánh dấu" chưa
+            if (markedDays[dateKey]) {
+              dayDiv.classList.add("marked");
+            }
+
+            // Thêm sự kiện click để khoanh tròn
+            dayDiv.addEventListener("click", function () {
+              // Bật/tắt class 'marked'
+              this.classList.toggle("marked");
+
+              // Cập nhật vào danh sách
+              if (this.classList.contains("marked")) {
+                markedDays[dateKey] = true;
+              } else {
+                delete markedDays[dateKey];
+              }
+
+              // Lưu lại danh sách vào LocalStorage của trình duyệt
+              localStorage.setItem(
+                "markedDays_2026",
+                JSON.stringify(markedDays),
+              );
+            });
+
+            daysGrid.appendChild(dayDiv);
+          }
+
+          monthDiv.appendChild(daysGrid);
+          calendarContainer.appendChild(monthDiv);
+        }
+      });
+    </script>
+  </body>
+</html>
